@@ -59,20 +59,13 @@
   /* ---------- rules ---------- */
   .rules { display: grid; gap: 2vmin; }
   .rule {
-    background: var(--panel); border-radius: 2vmin; display: flex; flex-direction: column;
+    display: flex; flex-direction: column;
     align-items: center; justify-content: center; text-align: center; position: relative;
     padding: 1.5vmin 1vmin;
   }
   .rule svg { width: 60%; flex: 1 1 0; min-height: 0; }
   .rule { min-height: 0; overflow: hidden; }
   .rule .label { font-weight: 700; line-height: 1.1; }
-  .rule .num {
-    position: absolute; top: 1vmin; left: 1.2vmin; background: var(--bg); color: var(--muted);
-    border-radius: 50%; width: 3.6vmin; height: 3.6vmin; display: grid; place-items: center;
-    font-size: 2vmin; font-weight: 700;
-  }
-  .rule.no { border-bottom: .8vmin solid var(--bad); }
-  .rule.yes { border-bottom: .8vmin solid var(--ok); }
 
   /* big version (rules screen) */
   #rulesScreen .rules { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); flex: 1; margin: 2vmin 0; min-height: 0; }
@@ -80,9 +73,8 @@
 
   /* small version (timer screen) */
   #timerScreen .rules { grid-template-columns: repeat(6, 1fr); height: 24vh; gap: 1vw; }
-  #timerScreen .rule { padding: .8vmin; background: none; border: 0; border-radius: 0; }
+  #timerScreen .rule { padding: .8vmin; }
   #timerScreen .label { font-size: 2.1vmin; margin-top: .4vmin; }
-  #timerScreen .num { display: none; }
 
   .startbar { display: flex; justify-content: center; padding-bottom: 1vmin; }
   .start { background: var(--ok); color: #fff; font-weight: 800; font-size: 2.6vmin; padding: 1.4vmin 4vmin; border-radius: 5vmin; }
@@ -159,7 +151,7 @@
   const noSign = '<circle cx="50" cy="50" r="44" fill="none" stroke="#dc2626" stroke-width="7"/><line x1="19" y1="81" x2="81" y2="19" stroke="#dc2626" stroke-width="7" stroke-linecap="round"/>';
   const RULES = [
     { t: 'Find your seat', svg:
-      `<path d="M30 20 V52 H66 V20" ${stroke}/><path d="M24 52 H72 V64 H24 Z" ${stroke}/><line x1="32" y1="64" x2="32" y2="84" ${stroke}/><line x1="64" y1="64" x2="64" y2="84" ${stroke}/><path d="M78 20 a9 9 0 1 1 0.01 0 M78 29 v10" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="78" cy="20" r="3" fill="#16a34a"/>` },
+      `<path d="M30 20 V52 H66 V20" ${stroke}/><path d="M24 52 H72 V64 H24 Z" ${stroke}/><line x1="32" y1="64" x2="32" y2="84" ${stroke}/><line x1="64" y1="64" x2="64" y2="84" ${stroke}/><path d="M78 25 a8 8 0 1 1 0.01 0 M78 33 v9" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="78" cy="25" r="3" fill="#16a34a"/>` },
     { t: 'Keep ID card', svg:
       `<rect x="14" y="26" width="72" height="48" rx="7" ${stroke}/><circle cx="35" cy="45" r="7" ${stroke}/><path d="M24 64 q11 -12 22 0" ${stroke}/><line x1="54" y1="42" x2="76" y2="42" ${stroke}/><line x1="54" y1="54" x2="72" y2="54" ${stroke}/><path d="M70 80 l6 6 l12 -14" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` },
     { t: 'No phone / book / page', no: 1, svg:
@@ -173,7 +165,7 @@
   ];
   function renderRules(el) {
     el.innerHTML = RULES.map((r, i) =>
-      `<div class="rule ${r.no ? 'no' : 'yes'}"><span class="num">${i + 1}</span>` +
+      `<div class="rule ${r.no ? 'no' : 'yes'}">` +
       `<svg viewBox="0 0 100 100" aria-hidden="true">${r.svg}</svg><div class="label">${r.t}</div></div>`).join('');
   }
   renderRules(document.getElementById('bigRules'));
