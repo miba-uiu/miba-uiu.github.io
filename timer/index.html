@@ -6,13 +6,13 @@
 <title>Exam Timer</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --panel: #1e293b;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --ok: #22c55e;
-    --bad: #ef4444;
+    --bg: #ffffff;
+    --panel: #f1f5f9;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #0284c7;
+    --ok: #16a34a;
+    --bad: #dc2626;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -49,7 +49,7 @@
     background: var(--panel); color: var(--text); border: .3vmin solid var(--muted); border-radius: 1vmin;
   }
   .btn-small {
-    background: var(--accent); color: #04263a; font-weight: 700;
+    background: var(--accent); color: #fff; font-weight: 700;
     padding: 1.2vmin 2.4vmin; border-radius: 1vmin; font-size: 2.4vmin;
   }
 
@@ -82,7 +82,7 @@
   #timerScreen .num { display: none; }
 
   .startbar { display: flex; justify-content: center; padding-bottom: 1vmin; }
-  .start { background: var(--ok); color: #052e12; font-weight: 800; font-size: 2.6vmin; padding: 1.4vmin 4vmin; border-radius: 5vmin; }
+  .start { background: var(--ok); color: #fff; font-weight: 800; font-size: 2.6vmin; padding: 1.4vmin 4vmin; border-radius: 5vmin; }
   .start:hover { filter: brightness(1.1); }
 
   /* ---------- timer ---------- */
@@ -101,7 +101,7 @@
   .controls { position: absolute; top: 2vmin; right: 2vw; display: flex; gap: 1vw; opacity: .55; transition: .2s; }
   .controls:hover { opacity: 1; }
   .ctrl { background: var(--panel); padding: 1vmin 2vmin; border-radius: 1vmin; font-size: 2vmin; font-weight: 600; }
-  .ctrl:hover { background: #334155; }
+  .ctrl:hover { background: #e2e8f0; }
 </style>
 </head>
 <body>
@@ -152,21 +152,21 @@
 <script>
 (function () {
   /* ---------- rule infographics (inline SVG) ---------- */
-  const stroke = 'fill="none" stroke="#f1f5f9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
-  const noSign = '<circle cx="50" cy="50" r="44" fill="none" stroke="#ef4444" stroke-width="7"/><line x1="19" y1="81" x2="81" y2="19" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/>';
+  const stroke = 'fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+  const noSign = '<circle cx="50" cy="50" r="44" fill="none" stroke="#dc2626" stroke-width="7"/><line x1="19" y1="81" x2="81" y2="19" stroke="#dc2626" stroke-width="7" stroke-linecap="round"/>';
   const RULES = [
     { t: 'No phone', no: 1, svg:
-      `<rect x="34" y="18" width="32" height="64" rx="6" ${stroke}/><line x1="46" y1="25" x2="54" y2="25" ${stroke}/><circle cx="50" cy="73" r="2.5" fill="#f1f5f9"/>${noSign}` },
+      `<rect x="34" y="18" width="32" height="64" rx="6" ${stroke}/><line x1="46" y1="25" x2="54" y2="25" ${stroke}/><circle cx="50" cy="73" r="2.5" fill="#0f172a"/>${noSign}` },
     { t: 'No book / page', no: 1, svg:
       `<path d="M50 28 C40 20 26 20 18 24 V74 C26 70 40 70 50 78 C60 70 74 70 82 74 V24 C74 20 60 20 50 28 Z" ${stroke}/><line x1="50" y1="28" x2="50" y2="78" ${stroke}/>${noSign}` },
     { t: 'Find your seat', svg:
-      `<path d="M30 20 V52 H66 V20" ${stroke}/><path d="M24 52 H72 V64 H24 Z" ${stroke}/><line x1="32" y1="64" x2="32" y2="84" ${stroke}/><line x1="64" y1="64" x2="64" y2="84" ${stroke}/><path d="M78 20 a9 9 0 1 1 0.01 0 M78 29 v10" stroke="#22c55e" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="78" cy="20" r="3" fill="#22c55e"/>` },
+      `<path d="M30 20 V52 H66 V20" ${stroke}/><path d="M24 52 H72 V64 H24 Z" ${stroke}/><line x1="32" y1="64" x2="32" y2="84" ${stroke}/><line x1="64" y1="64" x2="64" y2="84" ${stroke}/><path d="M78 20 a9 9 0 1 1 0.01 0 M78 29 v10" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="78" cy="20" r="3" fill="#16a34a"/>` },
     { t: 'No leaving before end', no: 1, svg:
-      `<path d="M30 16 H62 V84 H30 Z" ${stroke}/><path d="M62 16 L78 24 V76 L62 84" ${stroke}/><circle cx="55" cy="50" r="2.5" fill="#f1f5f9"/>${noSign}` },
+      `<path d="M30 16 H62 V84 H30 Z" ${stroke}/><path d="M62 16 L78 24 V76 L62 84" ${stroke}/><circle cx="55" cy="50" r="2.5" fill="#0f172a"/>${noSign}` },
     { t: 'No writing on question', no: 1, svg:
       `<rect x="26" y="16" width="48" height="68" rx="4" ${stroke}/><line x1="34" y1="32" x2="66" y2="32" ${stroke}/><line x1="34" y1="44" x2="66" y2="44" ${stroke}/><line x1="34" y1="56" x2="54" y2="56" ${stroke}/>${noSign}` },
     { t: 'Keep ID card', svg:
-      `<rect x="14" y="26" width="72" height="48" rx="7" ${stroke}/><circle cx="35" cy="45" r="7" ${stroke}/><path d="M24 64 q11 -12 22 0" ${stroke}/><line x1="54" y1="42" x2="76" y2="42" ${stroke}/><line x1="54" y1="54" x2="72" y2="54" ${stroke}/><path d="M70 80 l6 6 l12 -14" stroke="#22c55e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` },
+      `<rect x="14" y="26" width="72" height="48" rx="7" ${stroke}/><circle cx="35" cy="45" r="7" ${stroke}/><path d="M24 64 q11 -12 22 0" ${stroke}/><line x1="54" y1="42" x2="76" y2="42" ${stroke}/><line x1="54" y1="54" x2="72" y2="54" ${stroke}/><path d="M70 80 l6 6 l12 -14" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` },
   ];
   function renderRules(el) {
     el.innerHTML = RULES.map((r, i) =>
