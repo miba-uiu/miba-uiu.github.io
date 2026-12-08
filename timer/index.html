@@ -68,8 +68,10 @@
   .rule .label { font-weight: 700; line-height: 1.1; }
 
   /* big version (rules screen) */
-  #rulesScreen .rules { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); flex: 1; margin: 2vmin 0; min-height: 0; }
-  #rulesScreen .label { font-size: 3.6vmin; margin-top: 1vmin; }
+  #rulesScreen .rules { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, auto); flex: 1; margin: 2vmin 0; min-height: 0; }
+  #rulesScreen .rules { gap: 8vmin 6vw; align-content: center; padding: 0 4vw; }
+  #rulesScreen .rule svg { flex: 0 0 auto; width: 20vmin; height: 20vmin; }
+  #rulesScreen .label { font-size: 2.8vmin; margin-top: 2.5vmin; }
 
   /* small version (timer screen) */
   #timerScreen .rules { grid-template-columns: repeat(6, 1fr); height: 24vh; gap: 1vw; }
