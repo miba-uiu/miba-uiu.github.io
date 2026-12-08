@@ -80,7 +80,7 @@
 
   /* small version (timer screen) */
   #timerScreen .rules { grid-template-columns: repeat(6, 1fr); height: 24vh; gap: 1vw; }
-  #timerScreen .rule { padding: .8vmin; border-radius: 1.2vmin; border-bottom-width: .5vmin; }
+  #timerScreen .rule { padding: .8vmin; background: none; border: 0; border-radius: 0; }
   #timerScreen .label { font-size: 2.1vmin; margin-top: .4vmin; }
   #timerScreen .num { display: none; }
 
@@ -96,10 +96,10 @@
     font-size: min(20vw, 26vh); letter-spacing: .02em; transition: color .3s;
   }
   #clock.warn { color: var(--bad); }
-  #clock.up { color: var(--bad); font-size: min(14vw, 22vh); animation: blink 1s steps(2, start) infinite; }
+  #clock.up { color: #ef4444; font-size: min(14vw, 22vh); animation: flash 1s steps(1, end) infinite; transition: none; }
   #status { color: var(--muted); font-size: 3vmin; margin-top: 2vmin; height: 4vmin; }
   #status.warn { color: var(--bad); }
-  @keyframes blink { 50% { opacity: .25; } }
+  @keyframes flash { 0% { color: #f87171; } 50% { color: #991b1b; } }
 
   .controls { position: absolute; top: 2vmin; right: 2vw; display: flex; gap: 1vw; opacity: .55; transition: .2s; }
   .controls:hover { opacity: 1; }
@@ -158,18 +158,18 @@
   const stroke = 'fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
   const noSign = '<circle cx="50" cy="50" r="44" fill="none" stroke="#dc2626" stroke-width="7"/><line x1="19" y1="81" x2="81" y2="19" stroke="#dc2626" stroke-width="7" stroke-linecap="round"/>';
   const RULES = [
-    { t: 'No phone', no: 1, svg:
-      `<rect x="34" y="18" width="32" height="64" rx="6" ${stroke}/><line x1="46" y1="25" x2="54" y2="25" ${stroke}/><circle cx="50" cy="73" r="2.5" fill="#0f172a"/>${noSign}` },
-    { t: 'No book / page', no: 1, svg:
-      `<path d="M50 28 C40 20 26 20 18 24 V74 C26 70 40 70 50 78 C60 70 74 70 82 74 V24 C74 20 60 20 50 28 Z" ${stroke}/><line x1="50" y1="28" x2="50" y2="78" ${stroke}/>${noSign}` },
     { t: 'Find your seat', svg:
       `<path d="M30 20 V52 H66 V20" ${stroke}/><path d="M24 52 H72 V64 H24 Z" ${stroke}/><line x1="32" y1="64" x2="32" y2="84" ${stroke}/><line x1="64" y1="64" x2="64" y2="84" ${stroke}/><path d="M78 20 a9 9 0 1 1 0.01 0 M78 29 v10" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="78" cy="20" r="3" fill="#16a34a"/>` },
+    { t: 'Keep ID card', svg:
+      `<rect x="14" y="26" width="72" height="48" rx="7" ${stroke}/><circle cx="35" cy="45" r="7" ${stroke}/><path d="M24 64 q11 -12 22 0" ${stroke}/><line x1="54" y1="42" x2="76" y2="42" ${stroke}/><line x1="54" y1="54" x2="72" y2="54" ${stroke}/><path d="M70 80 l6 6 l12 -14" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` },
+    { t: 'No phone / book / page', no: 1, svg:
+      `<rect x="22" y="26" width="24" height="48" rx="4" ${stroke}/><line x1="30" y1="32" x2="38" y2="32" ${stroke}/><rect x="54" y="26" width="26" height="48" rx="3" ${stroke}/><line x1="60" y1="38" x2="74" y2="38" ${stroke}/><line x1="60" y1="48" x2="74" y2="48" ${stroke}/><line x1="60" y1="58" x2="68" y2="58" ${stroke}/>${noSign}` },
+    { t: 'No calculator cover', no: 1, svg:
+      `<rect x="30" y="18" width="40" height="64" rx="5" ${stroke}/><rect x="36" y="25" width="28" height="12" rx="2" ${stroke}/><circle cx="40" cy="50" r="2.5" fill="#0f172a"/><circle cx="50" cy="50" r="2.5" fill="#0f172a"/><circle cx="60" cy="50" r="2.5" fill="#0f172a"/><circle cx="40" cy="60" r="2.5" fill="#0f172a"/><circle cx="50" cy="60" r="2.5" fill="#0f172a"/><circle cx="60" cy="60" r="2.5" fill="#0f172a"/><circle cx="40" cy="70" r="2.5" fill="#0f172a"/><circle cx="50" cy="70" r="2.5" fill="#0f172a"/><circle cx="60" cy="70" r="2.5" fill="#0f172a"/>${noSign}` },
     { t: 'No leaving before end', no: 1, svg:
       `<path d="M30 16 H62 V84 H30 Z" ${stroke}/><path d="M62 16 L78 24 V76 L62 84" ${stroke}/><circle cx="55" cy="50" r="2.5" fill="#0f172a"/>${noSign}` },
     { t: 'No writing on question', no: 1, svg:
       `<rect x="26" y="16" width="48" height="68" rx="4" ${stroke}/><line x1="34" y1="32" x2="66" y2="32" ${stroke}/><line x1="34" y1="44" x2="66" y2="44" ${stroke}/><line x1="34" y1="56" x2="54" y2="56" ${stroke}/>${noSign}` },
-    { t: 'Keep ID card', svg:
-      `<rect x="14" y="26" width="72" height="48" rx="7" ${stroke}/><circle cx="35" cy="45" r="7" ${stroke}/><path d="M24 64 q11 -12 22 0" ${stroke}/><line x1="54" y1="42" x2="76" y2="42" ${stroke}/><line x1="54" y1="54" x2="72" y2="54" ${stroke}/><path d="M70 80 l6 6 l12 -14" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` },
   ];
   function renderRules(el) {
     el.innerHTML = RULES.map((r, i) =>
@@ -221,7 +221,7 @@
     const warn = ms <= WARN_MS;
     clock.className = warn ? 'warn' : '';
     $('status').className = warn ? 'warn' : '';
-    $('status').textContent = !running ? 'Paused' : warn ? 'Less than 10 minutes remaining' : '';
+    $('status').textContent = !running ? 'Paused' : '';
   }
 
   function loop() {
