@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Timer</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: #f1f5f9;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #0284c7;
+    --ok: #16a34a;
+    --bad: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    overflow: hidden;
+    cursor: default;
+  }
+  button { font: inherit; cursor: pointer; border: 0; color: inherit; }
+
+  /* ---------- layout ---------- */
+  .screen { display: none; height: 100vh; width: 100vw; padding: 2vmin 3vw; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  h1 { font-size: 5vmin; font-weight: 700; text-align: center; letter-spacing: .05em; }
+  .sub { text-align: center; color: var(--muted); font-size: 2.6vmin; margin-top: 1vmin; }
+
+  /* ---------- setup ---------- */
+  #setup { align-items: center; justify-content: center; gap: 4vmin; }
+  .choices { display: flex; gap: 3vw; flex-wrap: wrap; justify-content: center; }
+  .choice {
+    background: var(--panel); border: .4vmin solid transparent; border-radius: 2vmin;
+    padding: 4vmin 4vw; font-size: 4vmin; font-weight: 600; min-width: 22vw;
+    transition: .15s;
+  }
+  .choice:hover { border-color: var(--accent); transform: translateY(-.5vmin); }
+  .choice small { display: block; font-size: 2.2vmin; color: var(--muted); font-weight: 400; margin-top: .6vmin; }
+  .custom { display: none; align-items: center; gap: 1.5vw; font-size: 3vmin; }
+  .custom.show { display: flex; }
+  .custom input {
+    width: 12vmin; font-size: 4vmin; padding: 1vmin; text-align: center;
+    background: var(--panel); color: var(--text); border: .3vmin solid var(--muted); border-radius: 1vmin;
+  }
+  .btn-small {
+    background: var(--accent); color: #fff; font-weight: 700;
+    padding: 1.2vmin 2.4vmin; border-radius: 1vmin; font-size: 2.4vmin;
+  }
+
+  /* ---------- rules ---------- */
+  .rules { display: grid; gap: 2vmin; }
+  .rule {
+    background: var(--panel); border-radius: 2vmin; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; position: relative;
+    padding: 1.5vmin 1vmin;
+  }
+  .rule svg { width: 60%; flex: 1 1 0; min-height: 0; }
+  .rule { min-height: 0; overflow: hidden; }
+  .rule .label { font-weight: 700; line-height: 1.1; }
+  .rule .num {
+    position: absolute; top: 1vmin; left: 1.2vmin; background: var(--bg); color: var(--muted);
+    border-radius: 50%; width: 3.6vmin; height: 3.6vmin; display: grid; place-items: center;
+    font-size: 2vmin; font-weight: 700;
+  }
+  .rule.no { border-bottom: .8vmin solid var(--bad); }
+  .rule.yes { border-bottom: .8vmin solid var(--ok); }
+
+  /* big version (rules screen) */
+  #rulesScreen .rules { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); flex: 1; margin: 2vmin 0; min-height: 0; }
+  #rulesScreen .label { font-size: 3.6vmin; margin-top: 1vmin; }
+
+  /* small version (timer screen) */
+  #timerScreen .rules { grid-template-columns: repeat(6, 1fr); height: 24vh; gap: 1vw; }
+  #timerScreen .rule { padding: .8vmin; border-radius: 1.2vmin; border-bottom-width: .5vmin; }
+  #timerScreen .label { font-size: 2.1vmin; margin-top: .4vmin; }
+  #timerScreen .num { display: none; }
+
+  .startbar { display: flex; justify-content: center; padding-bottom: 1vmin; }
+  .start { background: var(--ok); color: #fff; font-weight: 800; font-size: 2.6vmin; padding: 1.4vmin 4vmin; border-radius: 5vmin; }
+  .start:hover { filter: brightness(1.1); }
+
+  /* ---------- timer ---------- */
+  #timerScreen { justify-content: space-between; }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+  #clock {
+    font-variant-numeric: tabular-nums; font-weight: 800; line-height: 1;
+    font-size: min(30vw, 38vh); letter-spacing: .02em; transition: color .3s;
+  }
+  #clock.warn { color: var(--bad); }
+  #clock.up { color: var(--bad); font-size: min(20vw, 30vh); animation: blink 1s steps(2, start) infinite; }
+  #status { color: var(--muted); font-size: 3vmin; margin-top: 2vmin; height: 4vmin; }
+  #status.warn { color: var(--bad); }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  .controls { position: absolute; top: 2vmin; right: 2vw; display: flex; gap: 1vw; opacity: .55; transition: .2s; }
+  .controls:hover { opacity: 1; }
+  .ctrl { background: var(--panel); padding: 1vmin 2vmin; border-radius: 1vmin; font-size: 2vmin; font-weight: 600; }
+  .ctrl:hover { background: #e2e8f0; }
+</style>
+</head>
+<body>
+
+<!-- Step 1: time selection -->
+<section id="setup" class="screen active">
+  <div>
+    <h1>Exam Timer</h1>
+    <p class="sub">Choose the exam duration</p>
+  </div>
+  <div class="choices">
+    <button class="choice" data-min="90">1 hour 30 minutes<small>90 min</small></button>
+    <button class="choice" data-min="120">2 hours<small>120 min</small></button>
+    <button class="choice" id="customBtn">Custom<small>set your own</small></button>
+  </div>
+  <div class="custom" id="customBox">
+    <input id="cH" type="number" min="0" max="12" value="1"> <span>h</span>
+    <input id="cM" type="number" min="0" max="59" value="0"> <span>min</span>
+    <button class="btn-small" id="customOk">Next</button>
+  </div>
+</section>
+
+<!-- Step 2: rules + start -->
+<section id="rulesScreen" class="screen">
+  <div>
+    <h1>Exam Rules</h1>
+    <p class="sub" id="durText"></p>
+  </div>
+  <div class="rules" id="bigRules"></div>
+  <div class="startbar">
+    <button class="start" id="startBtn">▶ Start</button>
+  </div>
+</section>
+
+<!-- Step 3: running -->
+<section id="timerScreen" class="screen">
+  <div class="controls">
+    <button class="ctrl" id="pauseBtn">❚❚ Pause</button>
+    <button class="ctrl" id="resetBtn">↺ Reset</button>
+  </div>
+  <div class="center">
+    <div id="clock">00:00:00</div>
+    <div id="status"></div>
+  </div>
+  <div class="rules" id="smallRules"></div>
+</section>
+
+<script>
+(function () {
+  /* ---------- rule infographics (inline SVG) ---------- */
+  const stroke = 'fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+  const noSign = '<circle cx="50" cy="50" r="44" fill="none" stroke="#dc2626" stroke-width="7"/><line x1="19" y1="81" x2="81" y2="19" stroke="#dc2626" stroke-width="7" stroke-linecap="round"/>';
+  const RULES = [
+    { t: 'No phone', no: 1, svg:
+      `<rect x="34" y="18" width="32" height="64" rx="6" ${stroke}/><line x1="46" y1="25" x2="54" y2="25" ${stroke}/><circle cx="50" cy="73" r="2.5" fill="#0f172a"/>${noSign}` },
+    { t: 'No book / page', no: 1, svg:
+      `<path d="M50 28 C40 20 26 20 18 24 V74 C26 70 40 70 50 78 C60 70 74 70 82 74 V24 C74 20 60 20 50 28 Z" ${stroke}/><line x1="50" y1="28" x2="50" y2="78" ${stroke}/>${noSign}` },
+    { t: 'Find your seat', svg:
+      `<path d="M30 20 V52 H66 V20" ${stroke}/><path d="M24 52 H72 V64 H24 Z" ${stroke}/><line x1="32" y1="64" x2="32" y2="84" ${stroke}/><line x1="64" y1="64" x2="64" y2="84" ${stroke}/><path d="M78 20 a9 9 0 1 1 0.01 0 M78 29 v10" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="78" cy="20" r="3" fill="#16a34a"/>` },
+    { t: 'No leaving before end', no: 1, svg:
+      `<path d="M30 16 H62 V84 H30 Z" ${stroke}/><path d="M62 16 L78 24 V76 L62 84" ${stroke}/><circle cx="55" cy="50" r="2.5" fill="#0f172a"/>${noSign}` },
+    { t: 'No writing on question', no: 1, svg:
+      `<rect x="26" y="16" width="48" height="68" rx="4" ${stroke}/><line x1="34" y1="32" x2="66" y2="32" ${stroke}/><line x1="34" y1="44" x2="66" y2="44" ${stroke}/><line x1="34" y1="56" x2="54" y2="56" ${stroke}/>${noSign}` },
+    { t: 'Keep ID card', svg:
+      `<rect x="14" y="26" width="72" height="48" rx="7" ${stroke}/><circle cx="35" cy="45" r="7" ${stroke}/><path d="M24 64 q11 -12 22 0" ${stroke}/><line x1="54" y1="42" x2="76" y2="42" ${stroke}/><line x1="54" y1="54" x2="72" y2="54" ${stroke}/><path d="M70 80 l6 6 l12 -14" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` },
+  ];
+  function renderRules(el) {
+    el.innerHTML = RULES.map((r, i) =>
+      `<div class="rule ${r.no ? 'no' : 'yes'}"><span class="num">${i + 1}</span>` +
+      `<svg viewBox="0 0 100 100" aria-hidden="true">${r.svg}</svg><div class="label">${r.t}</div></div>`).join('');
+  }
+  renderRules(document.getElementById('bigRules'));
+  renderRules(document.getElementById('smallRules'));
+
+  /* ---------- state ---------- */
+  const $ = id => document.getElementById(id);
+  const screens = ['setup', 'rulesScreen', 'timerScreen'];
+  const show = id => screens.forEach(s => $(s).classList.toggle('active', s === id));
+  const WARN_MS = 10 * 60 * 1000;
+
+  let totalMs = 0, remaining = 0, endAt = 0, running = false, tick = null;
+
+  const fmtDur = m => { const h = Math.floor(m / 60), mm = m % 60;
+    return [h ? h + (h > 1 ? ' hours' : ' hour') : '', mm ? mm + ' minutes' : ''].filter(Boolean).join(' '); };
+
+  function chooseDuration(min) {
+    totalMs = remaining = min * 60000;
+    $('durText').textContent = 'Duration: ' + fmtDur(min);
+    show('rulesScreen');
+  }
+
+  document.querySelectorAll('.choice[data-min]').forEach(b =>
+    b.addEventListener('click', () => chooseDuration(+b.dataset.min)));
+  $('customBtn').addEventListener('click', () => $('customBox').classList.toggle('show'));
+  $('customOk').addEventListener('click', () => {
+    const m = (+$('cH').value || 0) * 60 + (+$('cM').value || 0);
+    if (m > 0) chooseDuration(m); else $('cM').focus();
+  });
+
+  /* ---------- timer ---------- */
+  function render() {
+    const clock = $('clock');
+    const ms = Math.max(0, remaining);
+    if (ms === 0 && totalMs) {
+      clock.textContent = 'Time up!!!';
+      clock.className = 'up';
+      $('status').textContent = 'Please stop writing and hand in your paper';
+      $('status').className = 'warn';
+      return;
+    }
+    const s = Math.ceil(ms / 1000);
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    clock.textContent = [h, m, sec].map(n => String(n).padStart(2, '0')).join(':');
+    const warn = ms <= WARN_MS;
+    clock.className = warn ? 'warn' : '';
+    $('status').className = warn ? 'warn' : '';
+    $('status').textContent = !running ? 'Paused' : warn ? 'Less than 10 minutes remaining' : '';
+  }
+
+  function loop() {
+    remaining = endAt - Date.now();
+    if (remaining <= 0) { remaining = 0; stop(); $('pauseBtn').disabled = true; }
+    render();
+  }
+  function stop() { running = false; clearInterval(tick); tick = null; }
+  function run() {
+    endAt = Date.now() + remaining; running = true;
+    tick = setInterval(loop, 200); loop();
+    $('pauseBtn').textContent = '❚❚ Pause';
+  }
+
+  $('startBtn').addEventListener('click', () => {
+    show('timerScreen');
+    $('pauseBtn').disabled = false;
+    if (document.fullscreenElement == null && document.documentElement.requestFullscreen)
+      document.documentElement.requestFullscreen().catch(() => {});
+    run();
+  });
+  $('pauseBtn').addEventListener('click', () => {
+    if (remaining <= 0) return;
+    if (running) { loop(); stop(); $('pauseBtn').textContent = '▶ Resume'; render(); }
+    else run();
+  });
+  $('resetBtn').addEventListener('click', () => {
+    stop(); totalMs = remaining = 0;
+    $('clock').className = ''; $('status').textContent = '';
+    $('pauseBtn').disabled = false;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    show('setup');
+  });
+
+  // F = toggle fullscreen, Space = pause/resume
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+    } else if (e.code === 'Space' && $('timerScreen').classList.contains('active')) {
+      e.preventDefault(); $('pauseBtn').click();
+    }
+  });
+})();
+</script>
+</body>
+</html>
