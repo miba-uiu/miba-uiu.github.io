@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CO-PO-CEP Helper</title>
+<style>
+  :root { --bg:#f4f6f9; --card:#fff; --text:#1c2430; --muted:#5d6878; --line:#d6dce5; --accent:#2563c9;
+          --po:#2563c9; --wk:#0f7a5f; --wp:#a4530f; --ea:#7a3fb5; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14181f; --card:#1d232d; --text:#e8ecf2; --muted:#9aa5b5; --line:#363f4e; --accent:#6ea2f5;
+            --po:#6ea2f5; --wk:#4cc3a0; --wp:#e39a58; --ea:#b98ae8; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, "Segoe UI", sans-serif; }
+  main { width:96%; max-width:1400px; margin:0 auto; padding:24px 0 56px; }
+  h1 { font-size:1.45rem; margin:0; }
+  h2 { font-size:1.1rem; margin:32px 0 8px; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  input, textarea, select, button { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  input, textarea, select { width:100%; padding:8px 10px; }
+  textarea { min-height:84px; resize:vertical; }
+  button { padding:7px 14px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  label.field { display:block; font-weight:600; font-size:.92rem; margin-top:14px; }
+  label.field > * { font-weight:400; margin-top:4px; }
+  .course { display:grid; grid-template-columns:minmax(140px,1fr) 3fr; gap:0 12px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:20px; }
+  .toolbar .spacer { flex:1; }
+  .primary { background:#2563c9; border-color:#2563c9; color:#fff; font-weight:600; }
+  .co { background:var(--card); border:1px solid var(--line); border-radius:10px; margin-top:10px; }
+  .co-head { display:flex; gap:12px; align-items:center; width:100%; text-align:left; border:0; background:none; padding:12px 16px; border-radius:10px; }
+  .co[data-busy] { pointer-events:none; }
+  .co-row { display:flex; align-items:center; gap:4px; padding-right:8px; }
+  .co-row .co-head { flex:1; min-width:0; }
+  .move { flex:none; display:inline-flex; align-items:center; justify-content:center; width:36px; height:34px; padding:0; }
+  .move:disabled { opacity:.35; cursor:default; border-color:var(--line); }
+  .chev { flex:none; width:1em; color:var(--muted); }
+  .co-num { flex:none; font-weight:700; min-width:3.2em; }
+  .co-text { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .co-text.empty { color:var(--muted); font-style:italic; }
+  .tags { display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end; max-width:45%; }
+  .tag { font-size:.78rem; font-weight:600; border:1px solid currentColor; border-radius:999px; padding:0 8px; white-space:nowrap; }
+  .po { color:var(--po); } .wk { color:var(--wk); } .wp { color:var(--wp); } .ea { color:var(--ea); }
+  .co-body { border-top:1px solid var(--line); padding:2px 16px 16px; }
+  fieldset.po { --on:var(--po); }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:16px 0 0; padding:6px 12px 10px; min-width:0; }
+  legend { font-weight:700; font-size:.95rem; padding:0 6px; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr)); gap:8px; margin-top:4px; }
+  .opt { display:flex; flex-direction:column; justify-content:flex-start; gap:2px; text-align:left; padding:8px 12px; font-size:.88rem; }
+  .opt b { font-size:.95rem; }
+  .opt[aria-pressed="true"] { border-color:var(--on); background:color-mix(in srgb, var(--on) 16%, var(--card)); box-shadow:inset 0 0 0 1px var(--on); }
+  .opt[aria-pressed="true"] b::after { content:" ✓"; }
+  fieldset.wk { --on:var(--wk); } fieldset.wp { --on:var(--wp); } fieldset.ea { --on:var(--ea); }
+  dialog { --on:var(--po); width:min(1100px,94vw); max-height:88vh; padding:0 16px 16px; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:12px; }
+  dialog::backdrop { background:rgba(0,0,0,.55); }
+  .modal-head { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; background:var(--bg); }
+  .modal-head h2 { margin:0; }
+  .po-selected { width:100%; margin-top:4px; }
+  .opt-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .link { border:0; background:none; padding:2px 0; color:var(--accent); text-decoration:underline; font-size:.88rem; }
+  .danger { color:#c0362c; }
+  #undo { display:flex; gap:12px; align-items:center; justify-content:space-between; margin-top:10px; padding:8px 14px; border:1px dashed var(--line); border-radius:8px; }
+  #undo[hidden] { display:none; }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; background:var(--card); font-size:.92rem; }
+  th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+  td.statement { white-space:pre-wrap; overflow-wrap:anywhere; }
+  #print-title { display:none; }
+  @media (max-width:640px) {
+    .course { grid-template-columns:1fr; }
+    .co-head { flex-wrap:wrap; }
+    .tags { max-width:100%; width:100%; justify-content:flex-start; }
+  }
+  @media print {
+    :root { --bg:#fff; --card:#fff; --text:#000; --muted:#333; --line:#999; }
+    main { width:100%; padding:0; }
+    header, .course, .toolbar, #list, #undo { display:none !important; }
+    #print-title { display:block; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>CO-PO-CEP Helper</h1>
+    <div class="muted">Write each course outcome, map it to one program outcome, then to knowledge profiles (WK), complex engineering problem solving (WP) and complex engineering activities (EA). Entries are saved automatically in this tab and survive a refresh. They are erased when the tab or browser is closed, so print or save a PDF to keep them.</div>
+  </header>
+
+  <div class="course">
+    <label class="field">Course code <input id="course-code" autocomplete="off"></label>
+    <label class="field">Course title <input id="course-title" autocomplete="off"></label>
+  </div>
+
+  <div class="toolbar">
+    <button type="button" class="primary" id="add">+ Add CO</button>
+    <span class="spacer"></span>
+    <span class="muted" id="status" role="status"></span>
+    <button type="button" id="expand">Expand all</button>
+    <button type="button" id="collapse">Collapse all</button>
+    <button type="button" id="print">Print / Save PDF</button>
+    <button type="button" class="danger" id="clear">Clear all</button>
+  </div>
+
+  <div id="undo" hidden><span></span><button type="button">Undo</button></div>
+  <div id="list"></div>
+  <div class="toolbar"><button type="button" class="primary" id="add-bottom">+ Add CO</button></div>
+
+  <section>
+    <h2 id="print-title"></h2>
+    <h2>Mapping summary</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>CO</th><th>Course outcome</th><th>PO</th><th>WK</th><th>WP</th><th>EA</th><th>Teaching-learning methods</th><th>Assessment methods</th></tr></thead>
+      <tbody id="summary"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<dialog id="po-modal" aria-labelledby="po-modal-title">
+  <div class="modal-head">
+    <h2 id="po-modal-title"></h2>
+    <button type="button" id="po-close">Close</button>
+  </div>
+  <div class="opts" id="po-options"></div>
+</dialog>
+
+<script>
+// Data copied from the four JSON files in this folder (a page opened from disk cannot load them itself).
+const PO = [
+  {"program_outcome":"PO1","description":"Apply knowledge of mathematics, natural science, computing, engineering fundamentals and an engineering specialization as specified in WK1 to WK4 respectively to develop solutions of complex engineering problems."},
+  {"program_outcome":"PO2","description":"Identify, formulate, research literature and analyze complex engineering problems reaching substantiated conclusions using first principles of mathematics, natural sciences and engineering sciences with holistic considerations for sustainable development (WK1 to WK4)."},
+  {"program_outcome":"PO3","description":"Design creative solutions for complex engineering problems and design systems, components or processes to meet identified needs with appropriate consideration for public health and safety, whole-life cost, net zero carbon as well as resource, cultural, societal, and environmental considerations as required (WK5)."},
+  {"program_outcome":"PO4","description":"Conduct investigations of complex engineering problems using research methods including research-based knowledge, design of experiments, analysis and interpretation of data, and synthesis of information to provide valid conclusions (WK8)."},
+  {"program_outcome":"PO5","description":"Create, select and apply and recognize limitations of appropriate techniques, resources, and modern engineering and IT tools, including prediction and modeling, to complex engineering problems (WK2, WK6)."},
+  {"program_outcome":"PO6","description":"When solving complex engineering problems, analyze and evaluate sustainable development impacts to: society, the economy, sustainability, health and safety, legal frameworks, and the environment (WK1, WK5, and WK7)."},
+  {"program_outcome":"PO7","description":"Apply ethical principles and commit to professional ethics and norms of engineering practice and adhere to relevant national and international laws. Demonstrate an understanding of the need for diversity and inclusion (WK9)."},
+  {"program_outcome":"PO8","description":"Function effectively as an individual, and as a member or leader in diverse and inclusive teams and in multi-disciplinary, face-to-face, remote and distributed settings (WK9)."},
+  {"program_outcome":"PO9","description":"Communicate effectively and inclusively on complex engineering activities with the engineering community and with society at large, such as being able to comprehend and write effective reports and design documentation, make effective presentations, taking into account cultural, language, and learning differences."},
+  {"program_outcome":"PO10","description":"Apply knowledge and understanding of engineering management principles and economic decision-making and apply these to one’s own work, as a member and leader in a team and to manage projects and in multidisciplinary environments."},
+  {"program_outcome":"PO11","description":"Recognize the need for, and have the preparation and ability for i) independent and life-long learning ii) adaptability to new and emerging technologies and iii) critical thinking in the broadest context of technological change (WK8)."},
+  {"program_outcome":"PO12","description":"Demonstrate knowledge and understanding of the competences necessary to transform opportunities and ideas into a new business."}
+];
+const WK = [
+  {"attribute":"WK1","description":"A systematic, theory-based understanding of the natural sciences applicable to the discipline and awareness of relevant social sciences"},
+  {"attribute":"WK2","description":"Conceptually based mathematics, numerical analysis, data analysis, statistics and the formal aspects of computer and information science to support detailed analysis and modeling applicable to the discipline"},
+  {"attribute":"WK3","description":"A systematic, theory-based formulation of engineering fundamentals required in the engineering discipline"},
+  {"attribute":"WK4","description":"Engineering specialist knowledge that provides theoretical frameworks and bodies of knowledge for the accepted practice areas in the engineering discipline; much is at the forefront of the discipline"},
+  {"attribute":"WK5","description":"Knowledge, including efficient resource use, environmental impacts, whole-life cost, re-use of resources, net zero carbon, and similar concepts, that supports engineering design and operations in a practice area"},
+  {"attribute":"WK6","description":"Knowledge of engineering practice (technology) in the practice areas in the engineering discipline"},
+  {"attribute":"WK7","description":"Knowledge of the role of engineering in society and identified issues in engineering practice in the discipline, such as professional responsibility of an engineer to public safety and sustainable development"},
+  {"attribute":"WK8","description":"Engagement with selected knowledge in the current research literature of the discipline, awareness of the power of critical thinking and creative approaches to evaluate emerging issues"},
+  {"attribute":"WK9","description":"Ethics, inclusive behavior and conduct. Knowledge of professional ethics, responsibilities, and norms of engineering practice. Awareness of the need for diversity by reason of ethnicity, gender, age, physical ability etc. with mutual understanding and respect, and of inclusive attitudes"}
+];
+const WP = [
+  {"attribute":"Depth of knowledge required","code":"WP1","description":"Cannot be resolved without in-depth engineering knowledge at the level of one or more of WK3, WK4, WK5, WK6 or WK8 which allows a fundamentals-based, first principles analytical approach"},
+  {"attribute":"Range of conflicting requirements","code":"WP2","description":"Involve wide-ranging or conflicting technical, non-technical issues (such as ethical, sustainability, legal, political, economic, societal) and consideration of future requirements"},
+  {"attribute":"Depth of analysis required","code":"WP3","description":"Have no obvious solution and require abstract thinking, creativity and originality in analysis to formulate suitable models"},
+  {"attribute":"Familiarity of issues","code":"WP4","description":"Involve infrequently encountered issues or novel problems"},
+  {"attribute":"Extent of applicable codes","code":"WP5","description":"Address problems not encompassed by standards and codes of practice for professional engineering"},
+  {"attribute":"Extent of stakeholder involvement and conflicting requirements","code":"WP6","description":"Involve collaboration across engineering disciplines, other fields, and/or diverse groups of stakeholders with widely varying needs"},
+  {"attribute":"Interdependence","code":"WP7","description":"Address high level problems including many components or sub-problems that may require a systems approach"}
+];
+const EA = [
+  {"attribute":"Range of resources","code":"EA1","description":"Involve the use of diverse resources including people, data and information, natural, financial and physical resources and appropriate technologies including analytical and/or design software"},
+  {"attribute":"Level of interactions","code":"EA2","description":"Require optimal resolution of interactions between wide-ranging and/or conflicting technical, non-technical, and engineering issues"},
+  {"attribute":"Innovation","code":"EA3","description":"Involve creative use of engineering principles, innovative solutions for a conscious purpose, and research-based knowledge"},
+  {"attribute":"Consequences to society and the environment","code":"EA4","description":"Have significant consequences in a range of contexts, characterized by difficulty of prediction and mitigation"},
+  {"attribute":"Familiarity","code":"EA5","description":"Can extend beyond previous experiences by applying principles-based approaches"}
+];
+
+const KINDS = {
+  wk: { title:"Knowledge profiles (WK)", items:WK.map(d => ({ code:d.attribute, name:"", description:d.description })) },
+  wp: { title:"Complex engineering problem solving (WP)", items:WP.map(d => ({ code:d.code, name:d.attribute, description:d.description })) },
+  ea: { title:"Complex engineering activities (EA)", items:EA.map(d => ({ code:d.code, name:d.attribute, description:d.description })) }
+};
+
+// Which WK / WP / EA a PO leads to, read from the wording of its description.
+function linkedCodes(poCode, kind) {
+  const po = PO.find(p => p.program_outcome === poCode);
+  if (!po) return [];
+  const text = po.description;
+  if (kind === "wp") return /complex engineering problems/i.test(text) ? KINDS.wp.items.map(i => i.code) : [];
+  if (kind === "ea") return /complex engineering activities/i.test(text) ? KINDS.ea.items.map(i => i.code) : [];
+  const found = new Set();
+  const rest = text.replace(/WK(\d+)\s+to\s+WK(\d+)/g, (_, a, b) => {
+    for (let n = +a; n <= +b; n++) found.add("WK" + n);
+    return "";
+  });
+  for (const m of rest.matchAll(/WK\d+/g)) found.add(m[0]);
+  return KINDS.wk.items.map(i => i.code).filter(c => found.has(c));
+}
+
+// ---------- State, kept in sessionStorage ----------
+const KEY = "co-po-cep-helper";
+const $ = id => document.getElementById(id);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const newCO = () => ({ id:newId(), text:"", po:"", wk:[], wp:[], ea:[], tlm:"", assess:"", open:true, showAll:{} });
+
+let state;
+try { state = JSON.parse(sessionStorage.getItem(KEY)); } catch { state = null; }
+if (!state || !Array.isArray(state.cos)) state = { code:"", title:"", cos:[newCO()] };
+
+function save() {
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(state));
+    $("status").textContent = "Saved for this session";
+  } catch {
+    $("status").textContent = "Could not save: browser storage is blocked";
+  }
+}
+
+// ---------- Rendering ----------
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+const tag = (kind, code) => el("span", { className:"tag " + kind, textContent:code });
+
+function headContent(co, n) {
+  const text = co.text.trim();
+  const tags = el("span", { className:"tags" });
+  if (co.po) tags.append(tag("po", co.po));
+  for (const kind in KINDS) co[kind].forEach(c => tags.append(tag(kind, c)));
+  return [
+    el("span", { className:"chev", textContent:co.open ? "▾" : "▸", ariaHidden:"true" }),
+    el("span", { className:"co-num", textContent:"CO" + n }),
+    el("span", { className:"co-text" + (text ? "" : " empty"), textContent:text || "No statement yet" }),
+    tags
+  ];
+}
+
+function optionGroup(co, kind) {
+  const { title, items } = KINDS[kind];
+  const linked = linkedCodes(co.po, kind);
+  const all = !!co.showAll[kind];
+  // Linked items only, unless "Show all" is on or an unlinked one was picked through it.
+  const shown = items.filter(i => all || linked.includes(i.code) || co[kind].includes(i.code));
+  // The fieldset's kind class colours the legend and the pressed buttons.
+  const box = el("fieldset", { className:kind }, el("legend", { textContent:title }));
+  const grid = el("div", { className:"opts" });
+
+  if (!linked.length) {
+    box.append(el("div", { className:"muted", textContent:`The ${co.po} description does not point to any of these.` }));
+  }
+  for (const item of shown) {
+    const on = co[kind].includes(item.code);
+    const isLinked = linked.includes(item.code);
+    const heading = el("span", { className:"opt-head" }, el("b", { className:kind, textContent:item.code }));
+    if (isLinked) heading.append(tag(kind, "Linked"));
+    const button = el("button", { type:"button", className:"opt" }, heading);
+    button.setAttribute("aria-pressed", on);
+    button.dataset.key = `${co.id}-${item.code}`;
+    button.onclick = () => {
+      co[kind] = items.map(i => i.code).filter(c => c === item.code ? !on : co[kind].includes(c));
+      update(co);
+    };
+    if (item.name) button.append(el("strong", { textContent:item.name }));
+    button.append(el("span", { textContent:item.description }));
+    grid.append(button);
+  }
+  box.append(grid);
+  if (linked.length < items.length) {
+    const more = el("button", { type:"button", className:"link",
+      textContent:all ? `Show only those linked to ${co.po}` : `Show all ${kind.toUpperCase()}s` });
+    more.dataset.key = `${co.id}-all-${kind}`;
+    more.onclick = () => { co.showAll[kind] = !all; update(co); };
+    box.append(more);
+  }
+  return box;
+}
+
+// One PO per CO. The selected statement shows on the card; clicking it opens the PO modal.
+const poContent = p => [el("b", { className:"po", textContent:p.program_outcome }), el("span", { textContent:p.description })];
+
+function poGroup(co) {
+  const box = el("fieldset", { className:"po" }, el("legend", { textContent:"Program outcome (PO)" }));
+  const current = PO.find(p => p.program_outcome === co.po);
+  const button = el("button", { type:"button", className:"opt po-selected" },
+    ...(current ? poContent(current) : [el("span", { textContent:"Select a program outcome\u2026" })]));
+  button.setAttribute("aria-haspopup", "dialog");
+  button.dataset.key = co.id + "-po";
+  button.onclick = () => openPOModal(co);
+  box.append(button);
+  return box;
+}
+
+function openPOModal(co) {
+  const modal = $("po-modal");
+  const n = state.cos.indexOf(co) + 1;
+  $("po-modal-title").textContent = `Program outcome for CO${n}`;
+  $("po-options").replaceChildren(...PO.map(p => {
+    const code = p.program_outcome;
+    const on = co.po === code;
+    const button = el("button", { type:"button", className:"opt", autofocus:on }, ...poContent(p));
+    button.setAttribute("aria-pressed", on);
+    button.dataset.key = `${co.id}-${code}`;
+    button.onclick = () => {
+      modal.close();
+      if (!on) changePO(co, code);
+      focusKey(co.id + "-po");
+    };
+    return button;
+  }));
+  modal.showModal();
+}
+
+function card(co) {
+  const n = state.cos.indexOf(co) + 1;
+  const head = el("button", { type:"button", className:"co-head" }, ...headContent(co, n));
+  head.setAttribute("aria-expanded", co.open);
+  head.dataset.key = co.id + "-head";
+  head.onclick = () => toggleCO(co);
+  const arrow = (dir, symbol, label) => {
+    const b = el("button", { type:"button", className:"move", textContent:symbol, title:label,
+      disabled:dir < 0 ? n === 1 : n === state.cos.length });
+    b.setAttribute("aria-label", `${label}: CO${n}`);
+    b.dataset.key = `${co.id}-move${dir}`;
+    b.onclick = () => moveCO(co, dir);
+    return b;
+  };
+  const remove = el("button", { type:"button", className:"move danger", title:"Remove CO" });
+  remove.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg>';
+  remove.setAttribute("aria-label", `Remove CO${n}`);
+  remove.onclick = () => removeCO(co);
+  const root = el("div", { className:"co" },
+    el("div", { className:"co-row" }, head, arrow(-1, "\u2191", "Move up"), arrow(1, "\u2193", "Move down"), remove));
+  root.dataset.id = co.id;
+  if (!co.open) return root;
+
+  const text = el("textarea", { value:co.text, placeholder:"e.g. Analyze ... / Design ... / Evaluate ..." });
+  text.dataset.key = co.id + "-text";
+  text.oninput = () => {
+    co.text = text.value;
+    head.replaceChildren(...headContent(co, n));
+    renderSummary();
+    save();
+  };
+
+  const body = el("div", { className:"co-body" },
+    el("label", { className:"field" }, "Course outcome statement", text),
+    poGroup(co));
+
+  if (co.po) {
+    for (const kind in KINDS) body.append(optionGroup(co, kind));
+  } else {
+    body.append(el("p", { className:"muted", textContent:"Select a program outcome to see the related WK, WP and EA." }));
+  }
+  for (const [field, label, hint] of [
+    ["tlm", "Teaching-learning methods", "e.g. Lecture, problem-based learning, lab work ..."],
+    ["assess", "Assessment methods", "e.g. Quiz, assignment, project report, final exam ..."]
+  ]) {
+    const box = el("textarea", { value:co[field] || "", placeholder:hint });
+    box.dataset.key = `${co.id}-${field}`;
+    box.oninput = () => { co[field] = box.value; renderSummary(); save(); };
+    body.append(el("label", { className:"field" }, label, box));
+  }
+  root.append(body);
+  return root;
+}
+
+function renderSummary() {
+  $("summary").replaceChildren(...state.cos.map((co, i) => el("tr", {},
+    el("td", { textContent:"CO" + (i + 1) }),
+    el("td", { className:"statement", textContent:co.text.trim() || "—" }),
+    el("td", { textContent:co.po || "—" }),
+    ...Object.keys(KINDS).map(k => el("td", { textContent:co[k].join(", ") || "—" })),
+    ...["tlm", "assess"].map(k => el("td", { className:"statement", textContent:(co[k] || "").trim() || "—" })))));
+  if (!state.cos.length) $("summary").append(el("tr", {}, el("td", { colSpan:8, textContent:"No course outcomes yet." })));
+  $("print-title").textContent = [state.code, state.title].map(s => s.trim()).filter(Boolean).join(" – ");
+}
+
+const focusKey = key => key && document.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll:true });
+
+// ---------- Animation ----------
+const DURATION = 180;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const cardOf = co => document.querySelector(`.co[data-id="${co.id}"]`);
+
+// Grow a box from nothing, or shrink it away. A timer calls done, so it also runs in a hidden tab.
+function slide(node, opening, done) {
+  if (!node || reduceMotion.matches) return done?.();
+  const full = { height:node.offsetHeight + "px", opacity:1 };
+  const none = { height:"0px", opacity:0, paddingTop:0, paddingBottom:0, marginTop:0, borderTopWidth:0, borderBottomWidth:0 };
+  node.style.overflow = "hidden";
+  const animation = node.animate(opening ? [none, full] : [full, none],
+    { duration:DURATION, easing:"ease-out", fill:opening ? "none" : "forwards" });
+  setTimeout(() => {
+    if (opening) { animation.cancel(); node.style.overflow = ""; }
+    done?.();
+  }, DURATION);
+}
+
+function toggleCO(co) {
+  const node = cardOf(co);
+  if (node.dataset.busy) return;
+  if (co.open) {
+    node.dataset.busy = "1";
+    slide(node.querySelector(".co-body"), false, () => { co.open = false; update(co); });
+  } else {
+    co.open = true;
+    update(co);
+    slide(cardOf(co).querySelector(".co-body"), true);
+  }
+}
+
+// Redraw one CO, keeping keyboard focus
+function update(co) {
+  const key = document.activeElement?.dataset.key;
+  cardOf(co)?.replaceWith(card(co));
+  focusKey(key);
+  renderSummary();
+  save();
+}
+
+function renderAll() {
+  $("list").replaceChildren(...state.cos.map(card));
+  if (!state.cos.length) $("list").append(el("p", { className:"muted", textContent:"No course outcomes. Use “+ Add CO” to start." }));
+  renderSummary();
+  save();
+}
+
+// ---------- Actions ----------
+let undoLast = null;
+
+function offerUndo(message, action) {
+  undoLast = action;
+  $("undo").firstElementChild.textContent = message;
+  $("undo").hidden = !action;
+}
+
+// A new PO drops the selections it is not linked to, with Undo.
+function changePO(co, po) {
+  const before = { po:co.po, wk:co.wk, wp:co.wp, ea:co.ea, showAll:co.showAll };
+  const dropped = [];
+  co.po = po;
+  co.showAll = {};
+  for (const kind in KINDS) {
+    const linked = linkedCodes(po, kind);
+    dropped.push(...co[kind].filter(c => !linked.includes(c)));
+    co[kind] = co[kind].filter(c => linked.includes(c));
+  }
+  const n = state.cos.indexOf(co) + 1;
+  if (dropped.length) {
+    offerUndo(`CO${n}: cleared ${dropped.join(", ")} (not linked to ${po}).`, () => {
+      Object.assign(co, before);
+      update(co);
+      focusKey(co.id + "-po");
+    });
+  } else {
+    offerUndo("", null);
+  }
+  update(co);
+}
+
+// Swap a CO with its neighbour; numbering follows the new order.
+function moveCO(co, dir) {
+  const from = state.cos.indexOf(co), to = from + dir;
+  if (to < 0 || to >= state.cos.length) return;
+  [state.cos[from], state.cos[to]] = [state.cos[to], state.cos[from]];
+  renderAll();
+  // At either end that arrow is disabled, so focus the other one.
+  const atEnd = to === 0 || to === state.cos.length - 1;
+  focusKey(`${co.id}-move${atEnd ? -dir : dir}`);
+}
+
+function removeCO(co) {
+  const node = cardOf(co);
+  if (node.dataset.busy) return;
+  node.dataset.busy = "1";
+  slide(node, false, () => dropCO(co));
+}
+
+function dropCO(co) {
+  const index = state.cos.indexOf(co);
+  if (index < 0) return;
+  state.cos.splice(index, 1);
+  offerUndo(`CO${index + 1} removed. The remaining COs are renumbered.`, () => {
+    state.cos.splice(index, 0, co);
+    renderAll();
+    focusKey(co.id + "-head");
+    slide(cardOf(co), true);
+  });
+  renderAll();
+  $("undo").lastElementChild.focus();
+}
+
+$("undo").lastElementChild.onclick = () => {
+  const action = undoLast;
+  offerUndo("", null);
+  action?.();
+};
+
+// The top button adds at the start of the list, the bottom one at the end.
+function addCO(atStart) {
+  const co = newCO();
+  if (atStart) state.cos.unshift(co); else state.cos.push(co);
+  renderAll();
+  const box = document.querySelector(`[data-key="${co.id}-text"]`);
+  box.focus({ preventScroll:true });
+  box.scrollIntoView({ block:"center" });
+  slide(cardOf(co), true);
+}
+$("add").onclick = () => addCO(true);
+$("add-bottom").onclick = () => addCO(false);
+
+function setAll(open) {
+  const changing = state.cos.filter(c => c.open !== open);
+  if (!changing.length) return;
+  const apply = () => { changing.forEach(c => c.open = open); renderAll(); };
+  const bodies = () => changing.map(c => cardOf(c)?.querySelector(".co-body"));
+  if (open) {
+    apply();
+    bodies().forEach(b => slide(b, true));
+  } else {
+    bodies().forEach(b => slide(b, false));
+    setTimeout(apply, reduceMotion.matches ? 0 : DURATION);
+  }
+}
+$("expand").onclick = () => setAll(true);
+$("collapse").onclick = () => setAll(false);
+$("print").onclick = () => window.print();
+$("po-close").onclick = () => $("po-modal").close();
+// A click on the backdrop lands on the dialog element itself, outside its box.
+$("po-modal").onclick = e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  if (e.target === e.currentTarget && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) e.currentTarget.close();
+};
+
+// Back to a blank sheet: course details and every CO, with Undo.
+$("clear").onclick = () => {
+  const before = { code:state.code, title:state.title, cos:state.cos };
+  const load = data => {
+    Object.assign(state, data);
+    $("course-code").value = state.code;
+    $("course-title").value = state.title;
+    renderAll();
+  };
+  load({ code:"", title:"", cos:[newCO()] });
+  offerUndo("Everything was cleared.", () => load(before));
+  $("undo").lastElementChild.focus();
+};
+for (const [id, field] of [["course-code", "code"], ["course-title", "title"]]) {
+  $(id).value = state[field] || "";
+  $(id).oninput = e => { state[field] = e.target.value; renderSummary(); save(); };
+}
+
+renderAll();
+</script>
+</body>
+</html>
